@@ -9,8 +9,6 @@ disconnectButton.append("Disconnetti");
 disconnectButton.disabled = true;
 root.appendChild(disconnectButton);
 
-const notificationDisplay = document.createElement("div");
-root.appendChild(notificationDisplay);
 
 
 const senderDiv = document.createElement("div");
@@ -32,7 +30,31 @@ const rawSendButton = document.createElement("button");
 rawSendButton.append("Invia");
 rawSenderDiv.appendChild(rawSendButton);
 
+const scanDiv = document.createElement("div");
+scanDiv.id = "scan";
+const scanButton = document.createElement("button");
+scanButton.append("Scan opcodes");
+scanDiv.appendChild(scanButton);
+const notificationDisplay = document.createElement("div");
+
 let writer;
+
+async function wait() {
+    return new Promise(function(resolve, reject) {
+        setTimeout(resolve, 200, true);
+    });
+}
+
+async function scanCommands() {
+    let command = 0x00;
+    const type = 0x10;
+    while (command < 0x100) {
+        await send([type, command]);
+        await wait();
+
+        command += 1;
+    }
+}
 
 function prepareMessage(m) {
     const mess = [m.length + 3, ...m];
@@ -46,6 +68,9 @@ let query;
 async function send(message) {
     const m = prepareMessage(message);
     validateMessage(m);
+
+// do not trust message reply in case of writes
+
     if (message[0] === 0x00) {
         query = [0x10, message[1]];
     }
@@ -65,6 +90,7 @@ sendButton.addEventListener("click", function () {
         send(m.match(/[\da-fA-F]{2}/g).map((x) => parseInt("0x" + x)));
     }
 });
+scanButton.addEventListener("click", scanCommands);
 
 const guitar = {
     name: "NOVA Go Sonic System",
@@ -103,7 +129,10 @@ function validateMessage(m) {
 }
 
 function printResponse(response) {
-    notificationDisplay.textContent = response.map((x) => x.toString(16).padStart(2, "0")).join(" ");
+    notificationDisplay.append(
+        response.map((x) => x.toString(16).padStart(2, "0")).join(" "),
+        document.createElement("br")
+    );
 }
 
 
@@ -143,6 +172,8 @@ connectButton.addEventListener("click", async function () {
 
     root.appendChild(senderDiv);
     root.appendChild(rawSenderDiv);
+    root.appendChild(scanDiv);
+    root.appendChild(notificationDisplay);
     device.addEventListener("gattserverdisconnected", cleanUp);
 
     const service = await device.gatt.getPrimaryService(guitar.service);
@@ -160,7 +191,6 @@ connectButton.addEventListener("click", async function () {
 });
 
 function cleanUp() {
-    console.log("cleanUp called");
     if (!server.connected) {
         return;
     }
@@ -169,7 +199,9 @@ function cleanUp() {
     toggle(connectButton);
     root.removeChild(senderDiv);
     root.removeChild(rawSenderDiv);
+    root.removeChild(scanDiv);
     root.removeChild(notificationDisplay);
+    notificationDisplay.textContent = "";
 }
 
 disconnectButton.addEventListener("click", async function () {

@@ -102,19 +102,23 @@ function enforce_min_max(min, max) {
 }
 
 function draw_range(
-    {dom, type, value, range, labels, callback, label, wrapper}
+    {dom, type, value, range, labels, callback, label, wrapper, offset}
 ) {
+    offset = offset ?? 0;
+    const min = range.min - offset;
+    const max = range.max - offset;
+    value = value - offset;
     let input_number;
     const input_range = dom.input({
         type: "range",
-        min: range.min,
-        max: range.max,
+        min,
+        max,
         value,
         id: `${type}-range`,
         name: type,
         change: function ({target}) {
             input_number.value = Number(target.value);
-            return callback(type, Number(target.value));
+            return callback(type, Number(target.value) + offset);
         },
         input: function ({target}) {
             input_number.value = Number(target.value);
@@ -124,13 +128,13 @@ function draw_range(
     input_number = dom.input({
         type: "number",
         value,
-        min: range.min,
-        max: range.max,
+        min,
+        max,
         id: `${type}-value`,
-        keyup: enforce_min_max(range.min, range.max),
+        keyup: enforce_min_max(min, max),
         change: function ({target}) {
             input_range.value = Number(target.value);
-            return callback(type, Number(target.value));
+            return callback(type, Number(target.value) + offset);
         }
     });
     return dom[wrapper]({class: "range"})(

@@ -22,6 +22,8 @@ function factory(root, doc, guitar) {
 
     let pubsub;
 
+    let stored_effects;
+
     function verify(expected, actual) {
         const expected_pars = Object.entries(expected[1]);
         const actual_pars = Object.entries(actual[1]);
@@ -87,6 +89,14 @@ function factory(root, doc, guitar) {
             return draw("connect");
         },
         edit_preset: async function () {
+            stored_effects = await guitar.get([
+                "amp",
+                "eq",
+                "mod",
+                "noise",
+                "delay",
+                "reverb"
+            ]);
             return await draw("effects");
         },
         mixer: async function () {
@@ -109,6 +119,7 @@ function factory(root, doc, guitar) {
             draw();
         },
         back: async function () {
+            stored_effects = undefined;
             return await draw("main");
         },
         back_edit: async function () {
@@ -146,10 +157,32 @@ function factory(root, doc, guitar) {
         update_volume: async function (name, value) {
             await guitar.update(name, {value});
             return await draw();
+        },
+        restore: async function (effect) {
+            if (effect) {
+                if (stored_effects[effect].status) {
+                    await guitar.enable(effect);
+                } else {
+                    await guitar.disable(effect);
+                }
+                await guitar.update(effect, stored_effects[effect]);
+                return await draw("effect", effect);
+            }
+
+            for (let eff of Object.keys(stored_effects)) {
+                if (stored_effects[eff].status) {
+                    await guitar.enable(eff);
+                } else {
+                    await guitar.disable(eff);
+                }
+                await guitar.update(eff, stored_effects[eff]);
+            }
+
+            return await draw("effects");
         }
     });
 
-    async function draw(s = screen, effect) {
+    async function draw(s = screen, effect = undefined) {
         screen = s;
         if (screen === "connect") {
             return root.replaceChildren(connect(dom, handles));
@@ -161,7 +194,8 @@ function factory(root, doc, guitar) {
             components.push(effect);
         }
 
-        const parameters = await guitar.get(components);
+
+        const parameters = {...(await guitar.get(components))};
         parameters.metadata = guitar.metadata(components);
 
         return root.replaceChildren(

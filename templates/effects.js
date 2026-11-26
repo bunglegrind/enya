@@ -5,12 +5,20 @@ export default Object.freeze(function (parameters, dom, handles, labels) {
     const effects = Object.entries(parameters).filter(
         ([k]) => handles.save_preset_fields().includes(k)
     );
+
+    const undo = dom.button({
+        id: "undo",
+        click: () => handles.restore()
+        // disabled: true
+    })("Cancel");
+
     return [
         dom.header("header")(
             dom.button({
                 id: "back",
                 click: handles.back
             })("<="),
+            undo,
             dom.button({
                 id: "save",
                 click: async function (event) {
@@ -56,11 +64,7 @@ export default Object.freeze(function (parameters, dom, handles, labels) {
                     target.value = "";
                 }
             })(dom.input({type: "file", accept: "application/json"}), "Load"),
-            dom.button({
-                id: "undo",
-                click: utils.load,
-                disabled: true
-            })("Undo"),
+            undo,
             dom.button({
                 id: "mixer",
                 click: handles.mixer

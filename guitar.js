@@ -73,10 +73,11 @@ function guitar_factory(device) {
         console.log(position, offset);
 
         return query("preset").then(function ({preset}) {
-            preset[`offset-${position}`] = offset;
-            preset.switch = position;
+            const p = {...preset};
+            p[`offset-${position}`] = offset;
+            p.switch = position;
 
-            return preset;
+            return Object.freeze(p);
         }).then((new_offsets) => write("preset", new_offsets));
     }
 
@@ -192,7 +193,7 @@ function guitar_factory(device) {
 
         return send(message_builder.query(component)).then(
             function (msg) {
-                state.write(msg.get_msg(), msg.get_parameters());
+                state.write(msg.get_msg(), Object.freeze(msg.get_parameters()));
                 return query(component);
 
             }
@@ -214,15 +215,17 @@ function guitar_factory(device) {
         }
 
         let promise = Promise.resolve(true);
+        let p;
 
         if (effects.includes(component)) {
             promise = query(component).then(function (current_parameters) {
-                parameters.status = current_parameters[component].status;
+                p = {...parameters};
+                p.status = current_parameters[component].status;
             });
         }
 
         return promise.then(function () {
-            return write(component, parameters);
+            return write(component, p);
         });
     }
 
@@ -241,7 +244,7 @@ function guitar_factory(device) {
         meta.mixer = mixer;
         meta.effects = effects;
 
-        return meta;
+        return Object.freeze(meta);
     }
 
     function enable(component) {
@@ -284,7 +287,7 @@ function guitar_factory(device) {
         ).then(function (values) {
 
             return values.reduce(function (obj, item) {
-                return {...obj, ...item};
+                return Object.freeze({...obj, ...item});
             }, {});
         });
     }

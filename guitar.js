@@ -225,7 +225,7 @@ function guitar_factory(device) {
         }
 
         return promise.then(function () {
-            return write(component, p);
+            return write(component, p ?? parameters);
         });
     }
 

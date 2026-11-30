@@ -6,19 +6,33 @@ export default Object.freeze(function (parameters, dom, handles, labels) {
         ([k]) => handles.save_preset_fields().includes(k)
     );
 
-    const undo = dom.button({
-        id: "undo",
-        click: () => handles.restore()
-        // disabled: true
-    })("Cancel");
+    const restore = dom.button({
+        id: "restore",
+        click: () => handles.restore(),
+        disabled: parameters.restore_disabled
+    })("Restore");
 
     return [
         dom.header("header")(
             dom.button({
                 id: "back",
-                click: handles.back
+                click: async function () {
+                    if (parameters.restore_disabled === false) {
+                        const confirm = await utils.proceed_popup(
+                            dom,
+                            "The stored preset configuration will be deleted. "
+                            + "Proceed?"
+                        );
+
+                        if (confirm) {
+                            return await handles.back();
+                        }
+                    } else {
+                        return await handles.back();
+                    }
+                }
             })("<="),
-            undo,
+            restore,
             dom.button({
                 id: "save",
                 click: async function (event) {
@@ -40,35 +54,26 @@ export default Object.freeze(function (parameters, dom, handles, labels) {
             dom.label({
                 id: "load",
                 change: async function ({target}) {
-                    const confirm = await utils.proceed_popup(
-                        dom,
-                        "The current effects configuration will be deleted. "
-                        + "Proceed?"
+                    return await handles.load_preset(
+                        await utils.load(
+                            target
+                        ),
+                        async function end_cb(msg) {
+                            await utils.confirm_popup(
+                                dom,
+                                msg
+                            );
+                            return await handles.refresh();
+                        }
+
                     );
-                    if (confirm) {
-                        return await handles.load_preset(
-                            await utils.load(
-                                target
-                            ),
-                            async function end_cb(msg) {
-                                await utils.confirm_popup(
-                                    dom,
-                                    msg
-                                );
-                                return await handles.refresh();
-                            }
-
-                        );
-
-                    }
-                    target.value = "";
                 }
             })(dom.input({type: "file", accept: "application/json"}), "Load"),
-            undo,
-            dom.button({
-                id: "mixer",
-                click: handles.mixer
-            })("⚙")
+            restore
+            // dom.button({
+            //     id: "mixer",
+            //     click: handles.mixer
+            // })("⚙")
         ),
         dom.main("effects")(...effects.map(function ([name, values]) {
             return utils.draw_component({

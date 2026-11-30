@@ -4,21 +4,22 @@ import connect from "./templates/connect.js";
 import main from "./templates/main.js";
 import mixer from "./templates/mixer.js";
 import effects from "./templates/effects.js";
-import effect from "./templates/effect.js";
+import effect_template from "./templates/effect.js";
+// import utils from "./utils.js";
 import ui from "./sonic-ui.js";
 
 const {screens, labels} = ui;
 
-const views = {connect, main, mixer, effects, effect};
+const views = {connect, main, mixer, effects, effect: effect_template};
 
 function factory(root, doc, guitar) {
     const dom = dom_builder(doc);
 
     function init() {
-        draw("connect");
+        draw({screen: "connect"});
     }
 
-    let screen;
+    let last_screen;
 
     let pubsub;
 
@@ -50,21 +51,26 @@ function factory(root, doc, guitar) {
             }
 
             await callback("Preset imported correctly");
-            return await draw("effects");
+            return await draw({screen: "effects"});
         };
     }
 
     const handles = Object.freeze({
         edit_effect: function (name) {
             return async function () {
-                await draw("effect", name);
+                await draw({screen: "effect", effect: name});
             };
         },
         update_effect: function (effect, values) {
             return async function (name, value) {
-                values[name] = value;
-                await guitar.update(effect, values);
-                await draw("effect", effect);
+                const v = {...values};
+                v[name] = value;
+                await guitar.update(effect, v);
+                await draw({
+                    screen: "effect",
+                    effect,
+                    state: {restore_disabled: false}
+                });
             };
         },
         toggle_effect: function (component) {
@@ -74,33 +80,28 @@ function factory(root, doc, guitar) {
                 } else {
                     await guitar.disable(component);
                 }
-                return await draw();
+                return await draw({state: {restore_disabled: false}});
             };
         },
         connect: async function () {
             pubsub = await guitar.connect(init);
-            return await draw("main");
+            return await draw({screen: "main"});
         },
         disconnect: async function () {
 
 // cleanup performed by the cleanup handle
 
             await guitar.disconnect();
-            return draw("connect");
+            return draw({screen: "connect"});
         },
         edit_preset: async function () {
-            stored_effects = await guitar.get([
-                "amp",
-                "eq",
-                "mod",
-                "noise",
-                "delay",
-                "reverb"
-            ]);
-            return await draw("effects");
+            stored_effects = await guitar.get(guitar.metadata().effects);
+            return await draw(
+                {screen: "effects", state: {restore_disabled: true}}
+            );
         },
         mixer: async function () {
-            return await draw("mixer");
+            return await draw({screen: "mixer"});
         },
         set_preset: async function ({currentTarget}) {
 
@@ -120,10 +121,10 @@ function factory(root, doc, guitar) {
         },
         back: async function () {
             stored_effects = undefined;
-            return await draw("main");
+            return await draw({screen: "main"});
         },
         back_edit: async function () {
-            return await draw("effects");
+            return await draw({screen: "effects"});
         },
         load_preset: async function (data, callback) {
             data = Object.entries(data);
@@ -151,7 +152,7 @@ function factory(root, doc, guitar) {
 
             return await callback("Preset successfully loaded");
         },
-        refresh: () => draw(),
+        refresh: () => draw({state: {restore_disabled: false}}),
         save_preset_fields: () => guitar.metadata().effects,
         mixer_fields: () => guitar.metadata().mixer,
         update_volume: async function (name, value) {
@@ -166,7 +167,7 @@ function factory(root, doc, guitar) {
                     await guitar.disable(effect);
                 }
                 await guitar.update(effect, stored_effects[effect]);
-                return await draw("effect", effect);
+                return await draw({screen: "effect", effect});
             }
 
             for (let eff of Object.keys(stored_effects)) {
@@ -178,24 +179,27 @@ function factory(root, doc, guitar) {
                 await guitar.update(eff, stored_effects[eff]);
             }
 
-            return await draw("effects");
+            return await draw({screen: "effects"});
         }
     });
 
-    async function draw(s = screen, effect = undefined) {
-        screen = s;
-        if (screen === "connect") {
-            return root.replaceChildren(connect(dom, handles));
-        }
+    async function draw(opt) {
+        let {screen, effect, state} = opt ?? {};
+        last_screen = screen ?? last_screen;
+        screen = last_screen;
 
         const components = [...screens[screen]];
 
+// insert actual effect
+
         if (screen === "effect") {
+            if (!effect) {
+                throw new Error("Bad effect name");
+            }
             components.push(effect);
         }
 
-
-        const parameters = {...(await guitar.get(components))};
+        let parameters = {...(await guitar.get(components)), ...state};
         parameters.metadata = guitar.metadata(components);
 
         return root.replaceChildren(

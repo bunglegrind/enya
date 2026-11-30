@@ -233,6 +233,30 @@ function draw_select({selected, dom, type, options, callback, label}) {
     );
 }
 
+function deep_equal(a, b) {
+    if (a === b) {
+        return true;
+    }
+    if (
+        typeof a !== "object"
+        || typeof b !== "object"
+        || a === null
+        || b === null
+    ) {
+        return false;
+    }
+    if (Array.isArray(a) !== Array.isArray(b)) {
+        return false;
+    }
+    const keysA = Object.keys(a);
+    if (keysA.length !== Object.keys(b).length) {
+        return false;
+    }
+    return keysA.every(
+        (key) => Object.hasOwn(b, key) && deep_equal(a[key], b[key])
+    );
+}
+
 export default Object.freeze({
     save: function (data, name) {
         const link = document.createElement("a");
@@ -274,5 +298,6 @@ export default Object.freeze({
     draw_range,
     on_off_switch,
     draw_component,
-    draw_select
+    draw_select,
+    deep_equal
 });

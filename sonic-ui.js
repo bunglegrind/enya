@@ -1,5 +1,7 @@
 /*jslint browser, unordered*/
 
+const effects = ["amp", "eq", "noise", "mod", "delay", "reverb"];
+const mixer = ["guitar", "otg", "box", "line", "ear", "bluetooth"];
 const screens = Object.create(null);
 
 screens.connect = [];
@@ -75,5 +77,5 @@ const labels = {
     decay: "Decay"
 };
 
-export default Object.freeze({screens, labels});
+export default Object.freeze({effects, mixer, screens, labels});
 

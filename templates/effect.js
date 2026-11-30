@@ -25,9 +25,9 @@ export default Object.freeze(function (
                 click: handles.back_edit
             })("<="),
             dom.button({
-                id: "undo",
-                disabled: true
-            })("Undo")
+                id: "restore",
+                disabled: parameters.restore_disabled
+            })("Restore")
         ),
         dom.main({id: "effect", change: update_effect})(
             dom.h1("effect-title")(global_labels[effect]),

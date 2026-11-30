@@ -1,9 +1,11 @@
 /*jslint browser, devel, unordered*/
 
 import guitar from "./sonic-parameters.js";
+import ui from "./sonic-ui.js";
 import message_factory from "./message.js";
 import pubsub from "./lib/pubsub.js";
 import cache_factory from "./lib/store.js";
+import utils from "./utils.js";
 
 const timeout = 1000;
 
@@ -13,11 +15,9 @@ function guitar_factory(device) {
 
     const message_builder = message_factory(guitar.messages);
 
-    const effects = ["amp", "eq", "noise", "mod", "delay", "reverb"];
-    const mixer = ["guitar", "otg", "box", "line", "ear", "bluetooth"];
 
     let state = cache_factory(
-        {effects, mixer}
+        {effects: ui.effects, mixer: ui.mixer}
     );
 
     let listener;
@@ -193,18 +193,32 @@ function guitar_factory(device) {
 
         return send(message_builder.query(component)).then(
             function (msg) {
-                state.write(msg.get_msg(), Object.freeze(msg.get_parameters()));
-                return query(component);
+                if (component !== "battery") {
+                    state.write(
+                        msg.get_msg(),
+                        Object.freeze(msg.get_parameters())
+                    );
+                    return query(component);
+                }
+
+                return Object.freeze({battery: msg.get_parameters()});
 
             }
         );
     }
 
+
     function write(component, parameters) {
-        return send(message_builder.put(component, parameters)).then(
+        const pars = Object.freeze({...parameters});
+        const cached_parameters = state.read(component);
+        if (utils.deep_equal(cached_parameters, pars)) {
+            return Promise.resolve(cached_parameters);
+        }
+
+        return send(message_builder.put(component, pars)).then(
             function () {
                 // to cache
-                return state.write(component, parameters);
+                return state.write(component, pars);
             }
         );
     }
@@ -217,7 +231,7 @@ function guitar_factory(device) {
         let promise = Promise.resolve(true);
         let p;
 
-        if (effects.includes(component)) {
+        if (ui.effects.includes(component)) {
             promise = query(component).then(function (current_parameters) {
                 p = {...parameters};
                 p.status = current_parameters[component].status;
@@ -241,18 +255,17 @@ function guitar_factory(device) {
                 meta.offset = guitar.messages[component].offset;
             }
         });
-        meta.mixer = mixer;
-        meta.effects = effects;
+        meta.mixer = ui.mixer;
+        meta.effects = ui.effects;
 
         return Object.freeze(meta);
     }
 
     function enable(component) {
-        if (!effects.includes(component)) {
+        if (!ui.effects.includes(component)) {
             throw new Error(`${component} is not an effect`);
         }
         return query(component).then(function (value) {
-            console.log(value);
             if (value[component].status) {
                 return true;
             }
@@ -262,7 +275,7 @@ function guitar_factory(device) {
     }
 
     function disable(component) {
-        if (!effects.includes(component)) {
+        if (!ui.effects.includes(component)) {
             throw new Error(`${component} is not an effect`);
         }
         return query(component).then(function (value) {

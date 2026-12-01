@@ -26,6 +26,7 @@ export default Object.freeze(function (
             })("<="),
             dom.button({
                 id: "restore",
+                click: () => handles.restore(effect),
                 disabled: parameters.restore_disabled
             })("Restore")
         ),

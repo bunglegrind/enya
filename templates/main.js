@@ -44,14 +44,6 @@ export default Object.freeze(function (parameters, dom, handles) {
                 click: handles.edit_preset
             })("Edit"),
             dom.button({
-                id: "backup",
-                click: handles.disconnect
-            })("Backup"),
-            dom.button({
-                id: "restore",
-                click: handles.disconnect
-            })("Restore"),
-            dom.button({
                 id: "mixer",
                 click: handles.mixer
             })("⚙")

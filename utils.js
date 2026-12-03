@@ -257,6 +257,34 @@ function deep_equal(a, b) {
     );
 }
 
+function extract_keys(keys) {
+    return function (values) {
+        return keys.reduce(
+            function (acc, key) {
+                const tor = {...acc};
+                tor[key] = values[key];
+                return tor;
+            },
+            {}
+        );
+    };
+}
+
+function verify_loaded_preset(expected, actual) {
+    const expected_pars = Object.entries(expected[1]);
+    const actual_pars = Object.entries(actual[1]);
+
+    return (
+        expected[0] === actual[0]
+        && expected_pars.every(function ([k, v], i) {
+            return (
+                k === actual_pars[i][0]
+                && v === actual_pars[i][1]
+            );
+        })
+    );
+}
+
 export default Object.freeze({
     save: function (data, name) {
         const link = document.createElement("a");
@@ -299,5 +327,7 @@ export default Object.freeze({
     on_off_switch,
     draw_component,
     draw_select,
-    deep_equal
+    deep_equal,
+    extract_keys,
+    verify_loaded_preset
 });

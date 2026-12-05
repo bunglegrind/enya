@@ -12,6 +12,7 @@ function connect({name, service, cleanUp}) {
     }).then(function (device) {
         server = device.gatt;
         device.addEventListener("gattserverdisconnected", function clean() {
+            console.log("gattserverdisconnected detected");
             cleanUp();
             notifier.removeEventListener(
                 "characteristicvaluechanged",

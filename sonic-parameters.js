@@ -53,7 +53,7 @@ const guitar = {
             offset: 1,
             parameters: [
                 {name: "status", min: 0, max: 1},
-                {name: "pregain", min: 0, max: 12, offset: 6},
+                {name: "pregain", min: 0, max: 12, offset: 6, scale: -1},
                 {name: "hz80", min: 0, max: 24, offset: 12},
                 {name: "hz240", min: 0, max: 24, offset: 12},
                 {name: "hz750", min: 0, max: 24, offset: 12},

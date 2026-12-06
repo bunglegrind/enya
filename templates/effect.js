@@ -34,7 +34,7 @@ export default Object.freeze(function (
             dom.h1("effect-title")(global_labels[effect]),
             ...meta_parameters.filter(
                 ({name}) => name !== "status"
-            ).map(function ({name, min, max, labels, offset}) {
+            ).map(function ({name, min, max, labels, offset, scale}) {
                 if (!labels) {
                     return utils.draw_range({
                         dom,
@@ -48,7 +48,8 @@ export default Object.freeze(function (
                         ),
                         label: "Value",
                         wrapper: "div",
-                        offset
+                        offset,
+                        scale
                     });
                 }
 
